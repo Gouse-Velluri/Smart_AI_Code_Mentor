@@ -6,7 +6,8 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "development-only-change-me-in-production")
-    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///smart_mentor.db")
+    _default_db = "sqlite:////tmp/smart_mentor.db" if os.getenv("VERCEL") else "sqlite:///smart_mentor.db"
+    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", _default_db)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
