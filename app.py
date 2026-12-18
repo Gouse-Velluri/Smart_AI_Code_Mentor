@@ -1,7 +1,9 @@
 import os
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, render_template, jsonify, request, session
 from flask_wtf.csrf import generate_csrf
 from sqlalchemy import text
+from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import generate_password_hash
 from config import Config
 from extensions import db, login_manager, csrf
 from models import User
@@ -17,15 +19,40 @@ from routes.admin_routes import admin_bp
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     db.init_app(app)
     csrf.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
+    login_manager.session_protection = "basic"
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        try:
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            return None
+        user = db.session.get(User, uid)
+        if user:
+            return user
+        # Hydrate user from signed session on ephemeral serverless containers (e.g. Vercel /tmp SQLite)
+        auth_data = session.get("auth_user")
+        if auth_data and str(auth_data.get("id")) == str(uid) and auth_data.get("email"):
+            existing = User.query.filter_by(email=auth_data["email"]).first()
+            if existing:
+                return existing
+            hydrated = User(
+                id=uid,
+                name=auth_data.get("name", "Student"),
+                email=auth_data["email"],
+                password_hash=auth_data.get("pw_hash") or generate_password_hash("session-hydrated"),
+                role=auth_data.get("role", "student"),
+            )
+            db.session.add(hydrated)
+            db.session.commit()
+            return hydrated
+        return None
 
     @app.context_processor
     def inject_csrf():

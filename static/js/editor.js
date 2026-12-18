@@ -174,6 +174,7 @@
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
         body: JSON.stringify({
           problem_id: window.PROBLEM_ID,
@@ -293,6 +294,7 @@
     try {
       const res = await fetch(`/api/problems/${window.PROBLEM_ID}/violation`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
         body: JSON.stringify({ reason }),
       });

@@ -78,7 +78,7 @@
   async function loadNotifications() {
     if (!bellBtn || !notifList) return;
     try {
-      const res = await fetch('/api/notifications');
+      const res = await fetch('/api/notifications', { credentials: 'same-origin' });
       if (!res.ok) return;
       const d = await res.json();
       const seenKey = `sm-notif-seen-${d.role}`;

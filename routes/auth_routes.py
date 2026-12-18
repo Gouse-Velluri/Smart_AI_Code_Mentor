@@ -1,10 +1,23 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from extensions import db
 from models import User, Problem
 
 auth_bp = Blueprint("auth", __name__)
+
+
+def _establish_session(user, remember=True):
+    """Unified single-login session establishment across HTML & API routes."""
+    login_user(user, remember=remember)
+    session.permanent = True
+    session["auth_user"] = {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email,
+        "role": user.role,
+        "pw_hash": user.password_hash,
+    }
 
 
 @auth_bp.get("/")
@@ -32,7 +45,7 @@ def register():
         user = User(name=name, email=email, password_hash=generate_password_hash(password), role="student")
         db.session.add(user)
         db.session.commit()
-        login_user(user)
+        _establish_session(user, remember=True)
         flash("Account created successfully! Welcome to Smart AI Code Mentor.", "success")
         return redirect(url_for("dashboard.dashboard"))
     return render_template("register.html")
@@ -47,7 +60,7 @@ def login():
         password = request.form.get("password", "")
         user = User.query.filter_by(email=email).first()
         if user and check_password_hash(user.password_hash, password):
-            login_user(user, remember=bool(request.form.get("remember")))
+            _establish_session(user, remember=bool(request.form.get("remember")) or True)
             next_url = request.args.get("next")
             if next_url and next_url.startswith("/"):
                 return redirect(next_url)
@@ -77,6 +90,7 @@ def forgot_password():
 @auth_bp.get("/logout")
 @login_required
 def logout():
+    session.pop("auth_user", None)
     logout_user()
     return render_template("logout_anim.html")
 
@@ -96,7 +110,7 @@ def api_register():
     user = User(name=name, email=email, password_hash=generate_password_hash(password), role="student")
     db.session.add(user)
     db.session.commit()
-    login_user(user)
+    _establish_session(user, remember=True)
     return jsonify(id=user.id, name=user.name, email=user.email, role=user.role), 201
 
 
@@ -108,13 +122,14 @@ def api_login():
     user = User.query.filter_by(email=email).first()
     if not user or not check_password_hash(user.password_hash, password):
         return jsonify(error="Invalid email or password."), 401
-    login_user(user, remember=bool(data.get("remember")))
+    _establish_session(user, remember=bool(data.get("remember")) or True)
     return jsonify(id=user.id, name=user.name, email=user.email, role=user.role)
 
 
 @auth_bp.post("/api/logout")
 @login_required
 def api_logout():
+    session.pop("auth_user", None)
     logout_user()
     return jsonify(message="Logged out")
 
