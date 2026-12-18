@@ -34,6 +34,12 @@
         </div>
       </header>
 
+      {% if is_ephemeral_db %}
+        <div class="flash error" style="margin-bottom:1.25rem;">
+          <b>Vercel Ephemeral Database Notice:</b> <code>DATABASE_URL</code> is not configured in Vercel Environment Variables, so Vercel is using temporary per-container <code>/tmp</code> SQLite. Add a PostgreSQL <code>DATABASE_URL</code> (e.g., Neon or Supabase) in Vercel Settings → Environment Variables so locked problems, notifications, and student records sync across all serverless containers.
+        </div>
+      {% endif %}
+
       <div class="metrics">
         <div class="metric">
           <span>Registered Students</span>
@@ -77,6 +83,33 @@
           <span class="verdict wrong-answer">Total Locked: {{ total_locked }}</span>
         </div>
         <div class="chart-box" style="margin-top:0.75rem;"><canvas id="adminLockedBarChart"></canvas></div>
+      </section>
+
+      <!-- Dedicated Locked Problems Queue -->
+      <section class="panel" style="margin-bottom:1.5rem;border-color:rgba(239,68,68,0.45);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+          <div>
+            <div class="eyebrow" style="color:var(--danger);margin:0;">IMMEDIATE ACTION</div>
+            <h2 style="margin:0;">Locked Problems Queue ({{ locked_records|length }})</h2>
+          </div>
+        </div>
+        {% for prog, student, prob in locked_records %}
+          <div class="history-row" style="padding:0.75rem;background:var(--bg-soft);border-radius:10px;margin-bottom:0.5rem;">
+            <div>
+              <b>{{ student.name }}</b> ({{ student.email }}) — <b>#{{ prob.id }} {{ prob.title }}</b>
+              <small>Violations: {{ prog.violations }}/5</small>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <button class="btn ghost sm open-lock-chat-btn" type="button" data-progress-id="{{ prog.id }}" data-student="{{ student.name }}" data-problem="{{ prob.title }}">Chat</button>
+              <form method="post" action="{{ url_for('admin.admin_unlock_problem', progress_id=prog.id) }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn sm" type="submit">Unlock</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <p class="muted" style="margin:0;">No locked problems right now.</p>
+        {% endfor %}
       </section>
     </section>
 

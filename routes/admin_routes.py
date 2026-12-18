@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, jsonify, redirect, url_for, flash
 from flask_login import login_required, current_user
@@ -69,6 +70,15 @@ def admin_dashboard():
     )
 
     student_rows = _student_monitoring_rows(student_search, locked_problem_id=locked_problem_id)
+    locked_records = (
+        db.session.query(Progress, User, Problem)
+        .join(User, User.id == Progress.user_id)
+        .join(Problem, Problem.id == Progress.problem_id)
+        .filter(Progress.is_locked.is_(True))
+        .order_by(Progress.last_attempt_at.desc())
+        .all()
+    )
+    is_ephemeral_db = bool(os.getenv("VERCEL") and not os.getenv("DATABASE_URL"))
     recent_activity = ActivityLog.query.order_by(ActivityLog.created_at.desc()).limit(12).all()
     recent_submissions = (
         Submission.query.filter_by(is_run_only=False)
@@ -87,6 +97,8 @@ def admin_dashboard():
         accepted_submissions=accepted_submissions,
         active_students=active_students,
         total_locked=total_locked,
+        locked_records=locked_records,
+        is_ephemeral_db=is_ephemeral_db,
         locked_problem_options=locked_problem_options,
         selected_locked_pid=locked_problem_id,
         student_rows=student_rows,
