@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Student Record · {{ student.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <div class="avatar-circle">{{ student.initials }}</div>
+    <div>
+      <div class="eyebrow">ADMIN · STUDENT FULL RECORD</div>
+      <h1>{{ student.name }}</h1>
+      <p class="muted">{{ student.email }} · Joined {{ student.created_at.strftime('%d %b %Y, %H:%M') }} · Streak: {{ student.streak_days }}d</p>
+    </div>
+  </div>
+  <a class="btn ghost" href="{{ url_for('admin.admin_dashboard') }}#student-monitoring">← Back to Admin Monitoring</a>
+</header>
+
+<div class="metrics">
+  <div class="metric"><span>Unique Solved</span><b>{{ solved_count }}</b><small>{{ student.points }} pts</small></div>
+  <div class="metric"><span>Total Submissions</span><b>{{ submissions|length }}</b><small>{{ accepted_count }} accepted</small></div>
+  <div class="metric"><span>Accuracy</span><b>{{ accuracy }}%</b><small>Accepted / Total</small></div>
+  <div class="metric"><span>Locked Problems</span><b>{{ locked_items|length }}</b><small>Proctoring locks</small></div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <h2>Locked Problems &amp; Proctoring</h2>
+    {% for prog, prob in locked_items %}
+      <div class="history-row">
+        <div>
+          <b>#{{ prob.id }} {{ prob.title }}</b>
+          <small>Violations: {{ prog.violations }}/5</small>
+        </div>
+        <form method="post" action="{{ url_for('admin.admin_unlock_problem', progress_id=prog.id) }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn sm" type="submit">Unlock</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="muted">No locked problems for this student.</p>
+    {% endfor %}
+
+    <h3 style="margin-top:1.5rem;">Problem Progress ({{ progress_rows|length }})</h3>
+    {% for prog, prob in progress_rows %}
+      <div class="history-row">
+        <div>
+          <b>#{{ prob.id }} {{ prob.title }}</b>
+          <small>{{ prob.topic }} · {{ prob.difficulty }} · {{ prog.attempts }} attempts</small>
+        </div>
+        <span class="verdict {{ 'accepted' if prog.status == 'Solved' else 'pending' }}">{{ prog.status }}</span>
+      </div>
+    {% else %}
+      <p class="muted">No problem attempts yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>All Submissions ({{ submissions|length }})</h2>
+    {% for s in submissions %}
+      <div class="history-row">
+        <div>
+          <b>{{ s.problem.title if s.problem else s.problem_id }}</b>
+          <small>{{ s.language|upper }} · {{ s.submitted_at.strftime('%d %b %Y, %H:%M') }} · {{ s.tests_passed }}/{{ s.tests_total }} tests</small>
+        </div>
+        <span class="verdict {{ s.verdict|lower|replace(' ','-') }}">{{ s.verdict }}</span>
+        <a href="{{ url_for('submissions.submission_detail', submission_id=s.id) }}">Code →</a>
+      </div>
+    {% else %}
+      <p class="muted">No submissions yet.</p>
+    {% endfor %}
+
+    <h3 style="margin-top:1.5rem;">Achievements ({{ achievements|length }})</h3>
+    <div class="badge-grid">
+      {% for a in achievements %}
+        <div class="badge-card">
+          <b>{{ a.title }}</b>
+          <small>{{ a.description }}</small>
+        </div>
+      {% else %}
+        <p class="muted">No achievements earned yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

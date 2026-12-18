@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, request, jsonify, redirect, url_fo
 from flask_login import login_required, current_user
 from sqlalchemy import func
 from extensions import db
-from models import User, Problem, TestCase, Submission, Contest, Progress, ProblemDraft, ActivityLog, LockChatMessage
+from models import User, Problem, TestCase, Submission, Contest, Progress, ProblemDraft, ActivityLog, LockChatMessage, Achievement
 from routes.rbac import admin_required
 from services.grok_mentor import GrokMentor
 
@@ -254,6 +254,42 @@ def admin_archive_draft(draft_id):
     db.session.commit()
     flash("Draft archived.", "success")
     return redirect(url_for("admin.admin_dashboard"))
+
+
+@admin_bp.get("/admin/students/<int:user_id>")
+@login_required
+@admin_required
+def admin_student_detail(user_id):
+    student = User.query.filter_by(id=user_id, role="student").first_or_404()
+    progress_rows = (
+        db.session.query(Progress, Problem)
+        .join(Problem, Problem.id == Progress.problem_id)
+        .filter(Progress.user_id == student.id)
+        .order_by(Progress.last_attempt_at.desc())
+        .all()
+    )
+    locked_items = [(prog, prob) for prog, prob in progress_rows if prog.is_locked]
+    solved_count = sum(1 for prog, _ in progress_rows if prog.status == "Solved")
+    submissions = (
+        Submission.query.filter_by(user_id=student.id, is_run_only=False)
+        .order_by(Submission.submitted_at.desc())
+        .all()
+    )
+    accepted_count = sum(1 for s in submissions if s.verdict == "Accepted")
+    accuracy = round((accepted_count / len(submissions)) * 100, 1) if submissions else 0.0
+    achievements = Achievement.query.filter_by(user_id=student.id).order_by(Achievement.earned_at.desc()).all()
+
+    return render_template(
+        "admin_student_detail.html",
+        student=student,
+        progress_rows=progress_rows,
+        locked_items=locked_items,
+        solved_count=solved_count,
+        submissions=submissions,
+        accepted_count=accepted_count,
+        accuracy=accuracy,
+        achievements=achievements,
+    )
 
 
 @admin_bp.post("/admin/unlock/<int:progress_id>")

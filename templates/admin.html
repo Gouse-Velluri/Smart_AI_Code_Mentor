@@ -111,6 +111,7 @@
               <th>Points</th>
               <th>Streak</th>
               <th>Locked Problems (Unlock)</th>
+              <th>Records</th>
             </tr>
           </thead>
           <tbody>
@@ -137,9 +138,10 @@
                     <span class="muted" style="font-size:0.82rem;">None</span>
                   {% endfor %}
                 </td>
+                <td><a class="btn ghost sm" href="{{ url_for('admin.admin_student_detail', user_id=r.user.id) }}">View Records →</a></td>
               </tr>
             {% else %}
-              <tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">No matching students found.</td></tr>
+              <tr><td colspan="9" class="muted" style="text-align:center;padding:1.5rem;">No matching students found.</td></tr>
             {% endfor %}
           </tbody>
         </table>
