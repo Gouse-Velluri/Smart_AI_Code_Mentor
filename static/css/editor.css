@@ -246,6 +246,7 @@
 }
 .mini-sandbox-anim {
   max-width: 440px;
+  width: 100%;
   margin: 0.85rem auto 1rem;
   background: #081336;
   border: 1px solid #62a7ea;
@@ -270,6 +271,8 @@
   font-family: var(--font-mono);
   font-size: 0.84rem;
   color: #f4f7ff;
+  overflow-x: auto;
+  max-width: 100%;
 }
 .type-line {
   display: inline-block;

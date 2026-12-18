@@ -75,7 +75,11 @@ html, body {
   .CodeMirror { min-height: 270px; font-size: 13px; }
   .chart-box { height: 220px; }
   .data-table th, .data-table td { padding: 0.65rem 0.7rem; font-size: 0.84rem; }
-  .auth-card, .auth-anim-panel { padding: 1.35rem; }
+  .auth-card, .auth-anim-panel { padding: 1.25rem; width: 100%; max-width: 100%; }
+  .auth-anim-panel h2 { font-size: 1.35rem; }
+  .auth-card h1 { font-size: 1.65rem; }
+  .mini-sandbox-code { font-size: 0.74rem; padding: 0.6rem 0.7rem; }
+  .type-line { white-space: normal; word-break: break-word; border-right: none; max-width: 100% !important; animation: none; }
   .notif-dropdown {
     position: fixed;
     left: 0.75rem;

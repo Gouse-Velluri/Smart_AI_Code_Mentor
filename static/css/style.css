@@ -418,12 +418,19 @@ h1, h2, h3 { font-family: var(--font-display); margin: 0 0 0.65rem; line-height:
   align-items: center;
   min-height: 72vh;
 }
+.auth-split > *, .hero-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .auth-anim-panel {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 2rem;
   box-shadow: var(--shadow);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 @media (max-width: 860px) {
   .auth-split { grid-template-columns: 1fr; }
