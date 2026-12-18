@@ -143,42 +143,26 @@ HIDDEN_CASES = {
 
 
 def seed_data():
-    if not User.query.first():
-        admin = User(
-            name="Platform Admin",
-            email="admin@smartmentor.local",
-            password_hash=generate_password_hash("Admin@12345"),
-            role="admin",
-            points=0,
-        )
-        demo_student = User(
-            name="Demo Student",
-            email="student@smartmentor.local",
-            password_hash=generate_password_hash("Student@12345"),
-            role="student",
-            points=35,
-            streak_days=3,
-            last_active_date=datetime.utcnow().date(),
-        )
-        demo_aarav = User(
-            name="Aarav Sharma",
-            email="aarav@smartmentor.local",
-            password_hash=generate_password_hash("Student@12345"),
-            role="student",
-            points=85,
-            streak_days=5,
-            last_active_date=datetime.utcnow().date(),
-        )
-        demo_priya = User(
-            name="Priya Nair",
-            email="priya@smartmentor.local",
-            password_hash=generate_password_hash("Student@12345"),
-            role="student",
-            points=60,
-            streak_days=4,
-            last_active_date=datetime.utcnow().date(),
-        )
-        db.session.add_all([admin, demo_student, demo_aarav, demo_priya])
+    default_users = [
+        ("Platform Admin", "admin@smartmentor.local", "Admin@12345", "admin", 0, 0),
+        ("Demo Student", "student@smartmentor.local", "Student@12345", "student", 35, 3),
+        ("Aarav Sharma", "aarav@smartmentor.local", "Student@12345", "student", 85, 5),
+        ("Priya Nair", "priya@smartmentor.local", "Student@12345", "student", 60, 4),
+    ]
+    created_any = False
+    for name, email, pw, role, pts, streak in default_users:
+        if not User.query.filter_by(email=email).first():
+            db.session.add(User(
+                name=name,
+                email=email,
+                password_hash=generate_password_hash(pw),
+                role=role,
+                points=pts,
+                streak_days=streak,
+                last_active_date=datetime.utcnow().date() if streak else None,
+            ))
+            created_any = True
+    if created_any:
         db.session.commit()
 
     existing_slugs = {row[0] for row in db.session.query(Problem.slug).all()}
