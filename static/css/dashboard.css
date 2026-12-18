@@ -21,6 +21,9 @@
   gap: 1.25rem;
   margin-bottom: 1.5rem;
 }
+.dash-grid > *, .admin-main, .admin-main > * {
+  min-width: 0;
+}
 .chart-box { position: relative; height: 260px; width: 100%; }
 
 .progress-item { margin-bottom: 0.9rem; }
