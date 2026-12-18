@@ -1,0 +1,178 @@
+{% extends "base.html" %}{% block title %}Dashboard · Smart AI Code Mentor{% endblock %}
+{% block content %}
+{% if unlock_notifications %}
+  <div id="happyDashboardPopup" class="proctor-modal-backdrop">
+    <div class="happy-mode-banner" style="max-width:520px;width:100%;margin:0;">
+      <div class="eyebrow" style="color:#f2ea10;">HAPPY MODE · PROBLEM UNLOCKED</div>
+      <h2 style="margin:0.35rem 0;">Happy Coding! Problems Unlocked</h2>
+      <div class="mini-sandbox-anim" style="margin:0.85rem auto 0.5rem;">
+        <div class="mini-sandbox-bar">
+          <span id="happySandboxFile">sandbox / unlocked.py</span>
+          <span style="color:#10b981;">UNLOCKED</span>
+        </div>
+        <div class="mini-sandbox-code">
+          <span id="happyTypeLine" class="type-line">print("Unlocked {{ unlock_notifications|length }} Problem(s) - Happy Coding!")</span>
+        </div>
+        <div id="happyResultList" class="mini-sandbox-result" style="line-height:1.5;"></div>
+      </div>
+      <small class="muted">Closing automatically in 3 seconds...</small>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const popup = document.getElementById('happyDashboardPopup');
+      const resultEl = document.getElementById('happyResultList');
+      const unlocked = {{ unlock_notifications|tojson }};
+      if (resultEl && unlocked.length) {
+        const lines = [];
+        for (let i = 0; i < unlocked.length; i++) {
+          const u = unlocked[i];
+          lines.push(`#${u.problem_id} ${u.title} — Unlocked`);
+        }
+        resultEl.textContent = 'Result: ' + lines.join(' | ') + ' — Happy Coding!';
+      }
+      setTimeout(() => {
+        if (popup) popup.remove();
+      }, 3000);
+    })();
+  </script>
+{% endif %}
+
+<header class="page-head">
+  <div>
+    <div class="eyebrow">LEARNER OVERVIEW</div>
+    <h1>Welcome back, {{ current_user.name.split(' ')[0] }}.</h1>
+    <p class="muted">Track your coding streak, topic mastery, and recent judge submissions.</p>
+  </div>
+  <div style="display:flex;gap:0.65rem;">
+    <a class="btn ghost" href="{{ url_for('mentor.mentor_page') }}">✦ Ask AI Mentor</a>
+    <a class="btn" href="{{ url_for('problems.catalogue') }}">Solve a Problem ↗</a>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="metric">
+    <span>Problems Solved</span>
+    <b>{{ solved }}</b>
+    <small>{{ current_user.points }} total points</small>
+  </div>
+  <div class="metric">
+    <span>Total Submissions</span>
+    <b>{{ total }}</b>
+    <small>{{ accepted }} accepted solutions</small>
+  </div>
+  <div class="metric">
+    <span>Acceptance Rate</span>
+    <b>{{ rate }}%</b>
+    <small>Judge-verified accuracy</small>
+  </div>
+  <div class="metric">
+    <span>Learning Streak</span>
+    <b>{{ current_user.streak_days }}d</b>
+    <small>Consecutive active days</small>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <h2>Daily Submission Activity (7 Days)</h2>
+    <div class="chart-box"><canvas id="activityChart"></canvas></div>
+  </section>
+  <section class="panel">
+    <h2>Topic-Wise Performance</h2>
+    <div class="chart-box"><canvas id="topicChart"></canvas></div>
+  </section>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <h2>Difficulty Progress</h2>
+    {% for level in ['Easy', 'Medium', 'Hard'] %}
+      {% set item = breakdown[level] %}
+      {% set pct = ((item.solved / item.total) * 100)|round(0)|int if item.total else 0 %}
+      <div class="progress-item">
+        <div class="progress-head">
+          <span>{{ level }}</span>
+          <span>{{ item.solved }} / {{ item.total }} ({{ pct }}%)</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill {{ level|lower }}" style="width: {{ pct }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+
+    <h3 style="margin-top:1.5rem;">Recommended Next Problems</h3>
+    {% for p in recommended %}
+      <div class="history-row">
+        <div>
+          <a href="{{ url_for('problems.workspace', problem_id=p.id) }}"><b>{{ p.title }}</b></a>
+          <small>{{ p.topic }}</small>
+        </div>
+        <span class="difficulty {{ p.difficulty|lower }}">{{ p.difficulty }}</span>
+      </div>
+    {% else %}
+      <p class="muted">You have solved all published problems!</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Recent Submissions</h2>
+    {% for s in recent %}
+      <div class="history-row">
+        <div>
+          <b>{{ s.problem.title }}</b>
+          <small>{{ s.submitted_at.strftime('%d %b %Y, %H:%M') }}</small>
+        </div>
+        <span class="verdict {{ s.verdict|lower|replace(' ','-') }}">{{ s.verdict }}</span>
+        <a href="{{ url_for('submissions.submission_detail', submission_id=s.id) }}">View →</a>
+      </div>
+    {% else %}
+      <p class="muted">No submissions yet. Pick a beginner problem to start!</p>
+    {% endfor %}
+
+    <h3 style="margin-top:1.5rem;">Recent Achievements</h3>
+    <div class="badge-grid">
+      {% for a in achievements %}
+        <div class="badge-card">
+          <b>★ {{ a.title }}</b>
+          <small>{{ a.description }}</small>
+        </div>
+      {% else %}
+        <p class="muted">Solve problems to unlock badges and achievements.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- Separated Locked Problems Section -->
+<section class="panel" style="border-color:rgba(239,68,68,0.45);">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+    <div>
+      <div class="eyebrow" style="color:var(--danger);margin:0;">PROCTORING STATUS</div>
+      <h2 style="margin:0;">Locked Problems ({{ locked_rows|length }})</h2>
+    </div>
+    <span class="verdict {{ 'wrong-answer' if locked_rows else 'accepted' }}">
+      {{ 'Action Needed' if locked_rows else 'All Clear' }}
+    </span>
+  </div>
+  {% for prog, prob in locked_rows %}
+    <div class="history-row" style="padding:0.85rem;background:var(--bg-soft);border-radius:10px;margin-bottom:0.6rem;border:1px solid rgba(239,68,68,0.35);">
+      <div>
+        <b>#{{ prob.id }} {{ prob.title }}</b>
+        <small>{{ prob.topic }} · <span class="difficulty {{ prob.difficulty|lower }}">{{ prob.difficulty }}</span></small>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+        <span class="verdict wrong-answer">Violations: {{ prog.violations }}/5</span>
+        <a class="btn sm" href="{{ url_for('problems.workspace', problem_id=prob.id) }}">Request Unlock / Chat ↗</a>
+      </div>
+    </div>
+  {% else %}
+    <p class="muted" style="margin:0;">No locked problems. Keep following sandbox rules!</p>
+  {% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>window.DASHBOARD_CHART_DATA = {{ chart_data|tojson }};</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Contests · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">CODING CHALLENGES</div>
+    <h1>Contests & Sprints.</h1>
+    <p class="muted">Join timed coding challenges and earn points on the contest leaderboard.</p>
+  </div>
+</header>
+
+<div class="feature-grid">
+  {% for c in contests %}
+    <article class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+        <span class="verdict {{ 'accepted' if c.status == 'Active' else 'pending' }}">{{ c.status }}</span>
+        <small class="muted">{{ c.entries|length }} participants</small>
+      </div>
+      <h3>{{ c.title }}</h3>
+      <p class="muted">{{ c.description or 'Practice curated problems under contest rules.' }}</p>
+      <p style="font-size:0.84rem;" class="muted">
+        Start: {{ c.start_time.strftime('%d %b %Y, %H:%M') }}<br>
+        End: {{ c.end_time.strftime('%d %b %Y, %H:%M') }}
+      </p>
+      <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+        {% if c.id in joined_ids %}
+          <span class="verdict accepted">✓ Joined</span>
+          {% for pid in (c.problem_ids or '').split(',') if pid.strip() %}
+            <a class="btn ghost sm" href="{{ url_for('problems.workspace', problem_id=pid.strip()|int) }}">Problem #{{ pid.strip() }}</a>
+          {% endfor %}
+        {% else %}
+          <form method="post" action="{{ url_for('dashboard.join_contest', contest_id=c.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn sm" type="submit">Join Contest ↗</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <p class="muted">No contests scheduled right now.</p>
+  {% endfor %}
+</div>
+{% endblock %}

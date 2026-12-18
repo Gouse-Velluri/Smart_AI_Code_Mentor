@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Smart AI Code Mentor · Practice Coding. Learn Smarter. Grow Faster.{% endblock %}
+{% block content %}
+<!-- HERO SECTION WITH PARALLAX LAYERS -->
+<section class="hero-heavy">
+  <div class="hero-bg-grid" data-parallax="0.03"></div>
+  <div class="parallax-orb orb-one" data-parallax="0.08"></div>
+  <div class="parallax-orb orb-two" data-parallax="-0.06"></div>
+
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <div class="hero-pill">✦ BATCH 20 ENTERPRISE EDITION · AI-GUIDED ONLINE JUDGE</div>
+      <h1>Practice Coding.<br><span class="gradient">Learn Smarter.</span><br>Grow Faster.</h1>
+      <p class="lead">
+        An enterprise-grade Python coding platform inspired by modern online judges.
+        Write code in a 3-panel CodeMirror workspace, run isolated test suites, and unlock
+        progressive 3-level AI hints that build real problem-solving intuition.
+      </p>
+      <div class="actions">
+        <a class="btn btn-lg" href="{{ url_for('auth.register') }}">Get Started Free ↗</a>
+        <a class="btn btn-lg ghost" href="{{ url_for('problems.catalogue') if current_user.is_authenticated else url_for('auth.login') }}">Explore {{ problem_count }}+ Problems</a>
+      </div>
+      <div class="hero-trust">
+        <span>✓ 26+ Curated Python Challenges</span>
+        <span>✓ Isolated Docker/Sandbox Judge</span>
+        <span>✓ No Instant Solution Spoilers</span>
+      </div>
+    </div>
+
+    <div class="hero-visual" data-parallax="0.025">
+      <div class="code-card">
+        <div class="windowbar">
+          <i></i><i></i><i></i>
+          <span>workspace / two_sum.py</span>
+          <span class="badge-live">● AI MENTOR ACTIVE</span>
+        </div>
+        <pre><b>def</b> two_sum(nums, target):
+    seen = {}
+    <b>for</b> i, val <b>in</b> enumerate(nums):
+        need = target - val
+        <b>if</b> need <b>in</b> seen:
+            <b>return</b> seen[need], i
+        seen[val] = i</pre>
+        <div class="mentor-preview-bar">
+          <div class="eyebrow" style="margin:0;">✦ LIVE JUDGE + MENTOR FEEDBACK</div>
+          <p style="margin:0.35rem 0 0;font-size:0.84rem;color:#cbd5e1;">
+            “All 4 sample &amp; hidden test cases passed in 18 ms. Time complexity: O(n).”
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLATFORM STATISTICS -->
+<section class="stats-bar">
+  <div class="stat-box"><b>{{ problem_count }}+</b><span>Original Python Problems</span></div>
+  <div class="stat-box"><b>15 Topics</b><span>Basics to Dynamic Programming</span></div>
+  <div class="stat-box"><b>3 Levels</b><span>Concept → Approach → Pseudocode</span></div>
+  <div class="stat-box"><b>{{ user_count }}+</b><span>Registered Learners &amp; Admins</span></div>
+</section>
+
+<!-- INTERACTIVE PROGRESSIVE HINT ENGINE SHOWCASE -->
+<section id="hint-engine" class="section">
+  <div class="section-head">
+    <div class="eyebrow">PROGRESSIVE HINT ENGINE</div>
+    <h2>Guidance that teaches you to think, not copy.</h2>
+    <p class="muted">When your code fails a test case, the AI Mentor steps in gradually across three controlled levels.</p>
+  </div>
+  <div class="feature-grid">
+    <div class="panel">
+      <div class="eyebrow">LEVEL 1 — CONCEPT CLUE</div>
+      <h3>“Think about how Python list indexes work.”</h3>
+      <p class="muted">Your loop runs with <code>range(4)</code>, but the input list may have fewer or more elements. Compare <code>len(nums)</code> with the indexes your loop visits.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">LEVEL 2 — LOGICAL APPROACH</div>
+      <h3>“Iterate directly or use dynamic length.”</h3>
+      <p class="muted">1) Read <code>n</code> first. 2) Initialize <code>total = 0</code>. 3) Loop <code>for val in nums</code> or <code>range(len(nums))</code> so you never go out of bounds.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">LEVEL 3 — PSEUDOCODE OUTLINE</div>
+      <pre class="result-output" style="margin:0;">1. Read integer n and list nums
+2. Set total = 0
+3. For each number in nums:
+       add number to total
+4. Print total</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ENTERPRISE FEATURE GRID -->
+<section id="features" class="section">
+  <div class="section-head">
+    <div class="eyebrow">CORE MODULES</div>
+    <h2>Everything needed for structured coding mastery.</h2>
+    <p class="muted">Designed with clean separation between deterministic code evaluation and AI tutoring.</p>
+  </div>
+  <div class="feature-grid">
+    <article class="feature">
+      <div class="feature-icon">⌘</div>
+      <h3>Searchable Problem Catalogue</h3>
+      <p class="muted">Filter by Easy, Medium, or Hard difficulty, 15 Python topics, and Solved/Attempted status with acceptance rates.</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">▣</div>
+      <h3>3-Panel Resizable Workspace</h3>
+      <p class="muted">Read problem statements, code in CodeMirror 5 with draft auto-save, and inspect sample outputs side-by-side.</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">✦</div>
+      <h3>Context-Aware AI Mentor</h3>
+      <p class="muted">Ask coding doubts, explain syntax/runtime errors in plain English, review code style, and request optimizations.</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">◷</div>
+      <h3>Isolated Automated Judge</h3>
+      <p class="muted">Evaluates sample and hidden test cases with strict timeouts, AST pre-checks, and non-root container isolation.</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">▤</div>
+      <h3>Analytics, Streaks &amp; Badges</h3>
+      <p class="muted">Interactive Chart.js daily activity &amp; topic performance charts, learning streaks, points, and earned badges.</p>
+    </article>
+    <article class="feature">
+      <div class="feature-icon">⚙</div>
+      <h3>Contests, Leaderboard &amp; Admin</h3>
+      <p class="muted">Compete in timed sprints, climb Global/Weekly/Monthly rankings, and manage problems/tests from Admin Control.</p>
+    </article>
+  </div>
+</section>
+
+<!-- CURRICULUM TRACKS -->
+<section id="curriculum" class="section">
+  <div class="section-head">
+    <div class="eyebrow">STRUCTURED CURRICULUM</div>
+    <h2>Three progressive skill tracks.</h2>
+  </div>
+  <div class="feature-grid">
+    <div class="panel">
+      <span class="difficulty easy" style="margin-bottom:0.75rem;">Beginner Track</span>
+      <h3>Python Foundations</h3>
+      <p class="muted">Build rock-solid fundamentals with guided feedback on syntax, types, and control flow.</p>
+      <div class="tech-pills" style="justify-content:flex-start;margin-top:0.85rem;">
+        <span class="tech-pill">Basics</span><span class="tech-pill">Variables</span><span class="tech-pill">Conditions</span><span class="tech-pill">Loops</span><span class="tech-pill">Strings</span>
+      </div>
+    </div>
+    <div class="panel">
+      <span class="difficulty medium" style="margin-bottom:0.75rem;">Intermediate Track</span>
+      <h3>Core Problem Solving</h3>
+      <p class="muted">Master data manipulation, modular functions, and classic searching/sorting patterns.</p>
+      <div class="tech-pills" style="justify-content:flex-start;margin-top:0.85rem;">
+        <span class="tech-pill">Lists</span><span class="tech-pill">Tuples</span><span class="tech-pill">Dictionaries</span><span class="tech-pill">Recursion</span><span class="tech-pill">Binary Search</span>
+      </div>
+    </div>
+    <div class="panel">
+      <span class="difficulty hard" style="margin-bottom:0.75rem;">Advanced Track</span>
+      <h3>Algorithms &amp; Complexity</h3>
+      <p class="muted">Tackle interview-style optimization challenges with stacks, hashing, and dynamic programming.</p>
+      <div class="tech-pills" style="justify-content:flex-start;margin-top:0.85rem;">
+        <span class="tech-pill">Stacks</span><span class="tech-pill">Two Sum</span><span class="tech-pill">LIS</span><span class="tech-pill">Coin Change DP</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE & WORKFLOW -->
+<section id="architecture" class="section">
+  <div class="section-head">
+    <div class="eyebrow">SYSTEM ARCHITECTURE</div>
+    <h2>Modular 5-layer enterprise design.</h2>
+  </div>
+  <div class="steps-grid">
+    <div class="step-card"><div class="step-num">01 · UI</div><h3>Presentation</h3><p class="muted">Responsive HTML5, CSS3, CodeMirror 5, and Chart.js with dark/light themes.</p></div>
+    <div class="step-card"><div class="step-num">02 · API</div><h3>Flask Backend</h3><p class="muted">Blueprint REST routes, Flask-Login, CSRF protection, and role authorization.</p></div>
+    <div class="step-card"><div class="step-num">03 · JUDGE</div><h3>AST &amp; Sandbox</h3><p class="muted">AST syntax analyzer + isolated Docker/prototype worker with strict timeouts.</p></div>
+    <div class="step-card"><div class="step-num">04 · AI</div><h3>AI Mentor &amp; DB</h3><p class="muted">Server-side AI API + SQLAlchemy persistence for submissions, hints, and streaks.</p></div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta-banner">
+  <div>
+    <div class="eyebrow">START YOUR JOURNEY</div>
+    <h2>Ready to solve your first Python challenge?</h2>
+    <p class="muted">Create a student account in seconds or sign in to open the coding workspace.</p>
+  </div>
+  <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+    <a class="btn btn-lg" href="{{ url_for('auth.register') }}">Create Free Account ↗</a>
+    <a class="btn btn-lg ghost" href="{{ url_for('auth.login') }}">Sign In</a>
+  </div>
+</section>
+{% endblock %}

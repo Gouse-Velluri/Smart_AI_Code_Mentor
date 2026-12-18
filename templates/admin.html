@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+{% block title %}Admin Monitoring Dashboard · Smart AI Code Mentor{% endblock %}
+{% block container_class %}container-wide{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+  <!-- Admin Sidebar Navigation -->
+  <aside class="admin-sidebar panel">
+    <div class="eyebrow">ADMIN CONSOLE</div>
+    <h3 style="margin-bottom:1rem;">Platform Control</h3>
+    <nav class="admin-side-links">
+      <a href="#overview">Overview &amp; KPIs</a>
+      <a href="#student-monitoring">Student Monitoring</a>
+      <a href="#ai-generator">AI Problem Generator</a>
+      <a href="#problem-management">Problem Management</a>
+      <a href="#submission-analytics">Submission Analytics</a>
+      <a href="#contests-users">Contests &amp; Users</a>
+    </nav>
+    <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.8rem;" class="muted">
+      Role: <b>Administrator</b><br>
+      Monitoring &amp; publishing only. Student coding workspace is restricted to Student accounts.
+    </div>
+  </aside>
+
+  <!-- Main Admin Workspace -->
+  <div class="admin-main">
+    <!-- 1. OVERVIEW -->
+    <section id="overview">
+      <header class="page-head">
+        <div>
+          <div class="eyebrow">ENTERPRISE MONITORING</div>
+          <h1>Admin Dashboard Overview.</h1>
+          <p class="muted">Real-time platform metrics, student progress monitoring, and AI-assisted problem publishing.</p>
+        </div>
+      </header>
+
+      <div class="metrics">
+        <div class="metric">
+          <span>Registered Students</span>
+          <b>{{ total_students }}</b>
+          <small>{{ active_students }} active in last 7 days</small>
+        </div>
+        <div class="metric">
+          <span>Published Problems</span>
+          <b>{{ published_problems }}</b>
+          <small>{{ problem_list|length }} total in database</small>
+        </div>
+        <div class="metric">
+          <span>Total Unique Solved</span>
+          <b>{{ total_unique_solved }}</b>
+          <small>Unique student-problem solves</small>
+        </div>
+        <div class="metric">
+          <span>Total Submissions</span>
+          <b>{{ total_submissions }}</b>
+          <small>{{ accepted_submissions }} accepted · {{ total_locked }} locked</small>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <section class="panel">
+          <h2>Submission Verdict Distribution</h2>
+          <div class="chart-box"><canvas id="adminVerdictChart"></canvas></div>
+        </section>
+        <section class="panel">
+          <h2>Published Problems by Difficulty</h2>
+          <div class="chart-box"><canvas id="adminDifficultyChart"></canvas></div>
+        </section>
+      </div>
+
+      <section class="panel" style="margin-bottom:1.5rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <div class="eyebrow" style="margin:0;">PROCTORING VISUALIZATION</div>
+            <h2 style="margin:0;">Locked Problems Histogram</h2>
+          </div>
+          <span class="verdict wrong-answer">Total Locked: {{ total_locked }}</span>
+        </div>
+        <div class="chart-box" style="margin-top:0.75rem;"><canvas id="adminLockedBarChart"></canvas></div>
+      </section>
+    </section>
+
+    <!-- 2. STUDENT MONITORING -->
+    <section id="student-monitoring" class="panel" style="margin-bottom:1.5rem;">
+      <div class="page-head" style="margin-bottom:1rem;">
+        <div>
+          <div class="eyebrow">LEARNER ANALYTICS</div>
+          <h2>Student Monitoring</h2>
+        </div>
+        <form method="get" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+          <input name="student_q" value="{{ student_search }}" placeholder="Search student name or email..." style="width:220px;">
+          <select name="locked_problem_id" style="width:auto;min-width:210px;">
+            <option value="">Filter: Locked Problems Only (All)</option>
+            {% for pid, ptitle in locked_problem_options %}
+              <option value="{{ pid }}" {% if selected_locked_pid == pid %}selected{% endif %}>Locked: #{{ pid }} {{ ptitle }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn sm" type="submit">Apply</button>
+        </form>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Email</th>
+              <th>Unique Solved</th>
+              <th>Submissions</th>
+              <th>Accuracy</th>
+              <th>Points</th>
+              <th>Streak</th>
+              <th>Locked Problems (Unlock)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in student_rows %}
+              <tr>
+                <td><b>{{ r.user.name }}</b></td>
+                <td class="muted">{{ r.user.email }}</td>
+                <td><b>{{ r.unique_solved }}</b></td>
+                <td>{{ r.total_subs }} ({{ r.acc_subs }} acc)</td>
+                <td>{{ r.accuracy }}%</td>
+                <td><b>{{ r.user.points }}</b> pts</td>
+                <td>{{ r.user.streak_days }}d</td>
+                <td>
+                  {% for prog, prob in r.locked_items %}
+                    <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.35rem;flex-wrap:wrap;">
+                      <span class="verdict wrong-answer">Locked: #{{ prob.id }} {{ prob.title }} ({{ prog.violations }}/5)</span>
+                      <button class="btn ghost sm open-lock-chat-btn" type="button" data-progress-id="{{ prog.id }}" data-student="{{ r.user.name }}" data-problem="{{ prob.title }}">Chat</button>
+                      <form method="post" action="{{ url_for('admin.admin_unlock_problem', progress_id=prog.id) }}" style="margin:0;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn sm" type="submit">Unlock</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <span class="muted" style="font-size:0.82rem;">None</span>
+                  {% endfor %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" class="muted" style="text-align:center;padding:1.5rem;">No matching students found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. GROK AI PROBLEM GENERATOR -->
+    <section id="ai-generator" class="panel" style="margin-bottom:1.5rem;">
+      <div class="eyebrow">AI CURRICULUM ASSISTANT</div>
+      <h2>Grok AI Problem Generator (Draft → Review → Publish)</h2>
+      <p class="muted">Generate a structured Python problem draft with AI. Drafts are never auto-published—review and validate before publishing to students.</p>
+
+      <div class="ai-gen-grid">
+        <div>
+          <label for="aiTopic">Topic</label>
+          <input id="aiTopic" value="Lists" placeholder="e.g. Strings, Recursion, Searching">
+        </div>
+        <div>
+          <label for="aiDifficulty">Difficulty</label>
+          <select id="aiDifficulty">
+            <option>Easy</option>
+            <option>Medium</option>
+            <option>Hard</option>
+          </select>
+        </div>
+        <div>
+          <label for="aiIdea">Problem Idea</label>
+          <input id="aiIdea" placeholder="e.g. Find the second smallest unique number in a list">
+        </div>
+        <button id="aiGenerateBtn" class="btn" type="button">✦ Generate Draft</button>
+      </div>
+
+      <div id="aiGenerateStatus" class="muted" style="font-size:0.86rem;margin-bottom:1rem;"></div>
+
+      <h3>AI Problem Drafts Pending Review</h3>
+      {% for d in drafts %}
+        <details class="panel" style="margin-bottom:0.85rem;background:var(--bg-soft);" {% if loop.first and d.status == 'Draft' %}open{% endif %}>
+          <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+            <span><b>Draft #{{ d.id }}: {{ d.title }}</b> · {{ d.topic }} · <span class="difficulty {{ d.difficulty|lower }}">{{ d.difficulty }}</span></span>
+            <span class="verdict {{ 'accepted' if d.status == 'Published' else 'pending' }}">{{ d.status }}</span>
+          </summary>
+          <div style="margin-top:1rem;">
+            {% if d.status == 'Draft' %}
+              <form method="post" action="{{ url_for('admin.admin_publish_draft', draft_id=d.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Title</label><input name="title" value="{{ d.title }}" required>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                  <div><label>Topic</label><input name="topic" value="{{ d.topic }}" required></div>
+                  <div>
+                    <label>Difficulty</label>
+                    <select name="difficulty">{% for lv in ['Easy','Medium','Hard'] %}<option {% if d.difficulty==lv %}selected{% endif %}>{{ lv }}</option>{% endfor %}</select>
+                  </div>
+                </div>
+                <label>Problem Statement</label><textarea name="statement" rows="3" required>{{ d.statement }}</textarea>
+                <label>Constraints</label><input name="constraints" value="{{ d.constraints }}">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                  <div><label>Sample Input</label><textarea name="sample_input" rows="2">{{ d.sample_input }}</textarea></div>
+                  <div><label>Sample Output</label><textarea name="sample_output" rows="2">{{ d.sample_output }}</textarea></div>
+                </div>
+                {% if d.suggested_solution %}
+                  <label>AI Suggested Reference Solution (Internal Validation Only)</label>
+                  <pre class="result-output">{{ d.suggested_solution }}</pre>
+                {% endif %}
+                <div style="display:flex;gap:0.65rem;margin-top:0.85rem;">
+                  <button class="btn sm" type="submit">✓ Approve &amp; Publish to Students</button>
+                </div>
+              </form>
+              <form method="post" action="{{ url_for('admin.admin_archive_draft', draft_id=d.id) }}" style="margin-top:0.5rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="link-btn" type="submit">Archive Draft</button>
+              </form>
+            {% else %}
+              <p class="muted">Status: {{ d.status }}{% if d.published_problem_id %} · Published as Problem #{{ d.published_problem_id }}{% endif %}</p>
+            {% endif %}
+          </div>
+        </details>
+      {% else %}
+        <p class="muted">No AI drafts generated yet. Use the form above to generate your first draft.</p>
+      {% endfor %}
+    </section>
+
+    <!-- 4. PROBLEM MANAGEMENT -->
+    <section id="problem-management" class="panel" style="margin-bottom:1.5rem;">
+      <h2>Manual Problem Creation &amp; Management</h2>
+      <details style="margin-bottom:1rem;">
+        <summary class="btn ghost sm" style="cursor:pointer;display:inline-flex;">+ Add Problem Manually</summary>
+        <form method="post" action="{{ url_for('admin.admin_add_problem') }}" style="margin-top:0.85rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Title</label><input name="title" required>
+          <label>Topic</label><input name="topic" required placeholder="e.g. Lists, Strings, Algorithms">
+          <label>Difficulty</label><select name="difficulty"><option>Easy</option><option>Medium</option><option>Hard</option></select>
+          <label>Constraints</label><input name="constraints">
+          <label>Problem Statement</label><textarea name="statement" rows="3" required></textarea>
+          <button class="btn sm" style="margin-top:0.75rem;" type="submit">Create Problem</button>
+        </form>
+      </details>
+
+      {% for p in problem_list %}
+        <details style="padding:0.75rem 0;border-bottom:1px solid var(--border);">
+          <summary style="cursor:pointer;">
+            <b>#{{ p.id }} {{ p.title }}</b> · <span class="difficulty {{ p.difficulty|lower }}">{{ p.difficulty }}</span> · {{ p.topic }} · {{ 'Published' if p.is_published else 'Archived' }}
+          </summary>
+          <div style="padding:1rem 0;">
+            <form method="post" action="{{ url_for('admin.admin_update_problem', problem_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label>Title</label><input name="title" value="{{ p.title }}" required>
+              <label>Topic</label><input name="topic" value="{{ p.topic }}" required>
+              <label>Difficulty</label>
+              <select name="difficulty">{% for d in ['Easy','Medium','Hard'] %}<option {% if p.difficulty==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+              <label>Statement</label><textarea name="statement" rows="2">{{ p.statement }}</textarea>
+              <label class="check"><input type="checkbox" name="is_published" {% if p.is_published %}checked{% endif %}> Published</label>
+              <button class="btn sm" style="margin-top:0.5rem;" type="submit">Save Changes</button>
+            </form>
+
+            <form method="post" action="{{ url_for('admin.admin_add_test', problem_id=p.id) }}" style="margin-top:1rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <h4>Add Test Case</h4>
+              <label>Input</label><textarea name="input_data" rows="2" required></textarea>
+              <label>Expected Output</label><textarea name="expected_output" rows="2" required></textarea>
+              <label class="check"><input type="checkbox" name="is_hidden"> Hidden Test Case</label>
+              <button class="btn ghost sm" style="margin-top:0.5rem;" type="submit">Add Test Case</button>
+            </form>
+
+            <form method="post" action="{{ url_for('admin.admin_archive_problem', problem_id=p.id) }}" style="margin-top:0.75rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-btn" type="submit">Archive Problem</button>
+            </form>
+          </div>
+        </details>
+      {% endfor %}
+    </section>
+
+    <!-- 5. SUBMISSION ANALYTICS & ACTIVITY LOG -->
+    <section id="submission-analytics" class="dash-grid" style="margin-bottom:1.5rem;">
+      <section class="panel">
+        <h2>Recent Student Submissions</h2>
+        {% for s in recent_submissions %}
+          <div class="history-row">
+            <div>
+              <b>{{ s.user.name }}</b> → {{ s.problem.title }}
+              <small>{{ s.submitted_at.strftime('%d %b %Y, %H:%M') }} · {{ s.tests_passed }}/{{ s.tests_total }} tests</small>
+            </div>
+            <span class="verdict {{ s.verdict|lower|replace(' ','-') }}">{{ s.verdict }}</span>
+          </div>
+        {% else %}
+          <p class="muted">No student submissions recorded yet.</p>
+        {% endfor %}
+      </section>
+
+      <section class="panel">
+        <h2>Platform Activity Log</h2>
+        {% for log in recent_activity %}
+          <div class="history-row">
+            <div>
+              <b>{{ log.action }}</b> · {{ log.user.name if log.user else 'System' }}
+              <small>{{ log.details }}</small>
+            </div>
+            <small class="muted">{{ log.created_at.strftime('%d %b %H:%M') }}</small>
+          </div>
+        {% else %}
+          <p class="muted">No activity logged yet.</p>
+        {% endfor %}
+      </section>
+    </section>
+
+    <!-- 6. CONTESTS & USERS -->
+    <section id="contests-users" class="dash-grid">
+      <section class="panel">
+        <h2>Create Contest</h2>
+        <form method="post" action="{{ url_for('admin.admin_add_contest') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Contest Title</label><input name="title" required>
+          <label>Description</label><input name="description">
+          <label>Start Time (ISO: YYYY-MM-DDTHH:MM)</label><input name="start_time" required placeholder="2026-12-20T10:00">
+          <label>End Time (ISO: YYYY-MM-DDTHH:MM)</label><input name="end_time" required placeholder="2026-12-27T10:00">
+          <label>Problem IDs (comma-separated)</label><input name="problem_ids" value="1,2,3">
+          <label>Status</label>
+          <select name="status"><option>Scheduled</option><option>Active</option><option>Ended</option></select>
+          <button class="btn sm" style="margin-top:1rem;" type="submit">Create Contest</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>User Role Management</h2>
+        {% for u in user_list %}
+          <div class="history-row">
+            <div><b>{{ u.name }}</b><small>{{ u.email }}</small></div>
+            <span class="badge-pill" style="background:var(--bg-soft);">{{ u.role }}</span>
+            {% if u.id != current_user.id %}
+              <form method="post" action="{{ url_for('admin.admin_update_user_role', user_id=u.id) }}" style="display:flex;gap:0.5rem;align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="role" style="width:auto;padding:0.35rem 0.6rem;">
+                  <option value="student" {% if u.role=='student' %}selected{% endif %}>Student</option>
+                  <option value="admin" {% if u.role=='admin' %}selected{% endif %}>Admin</option>
+                </select>
+                <button class="btn ghost sm" type="submit">Update</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </section>
+    </section>
+  </div>
+</div>
+
+<!-- Admin Real-Time Lock Appeal Chat Modal -->
+<div id="adminLockChatModal" class="proctor-modal-backdrop" hidden>
+  <div class="proctor-modal" style="max-width:540px;text-align:left;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <div>
+        <div class="eyebrow" style="margin:0;">LOCK &amp; UNLOCK SUPPORT CHAT</div>
+        <h3 id="adminChatTitle" style="margin:0;">Student Appeal</h3>
+      </div>
+      <button id="closeAdminChatBtn" class="link-btn" type="button">✕ Close</button>
+    </div>
+    <div id="adminLockChatBox" class="chat-box" style="min-height:220px;max-height:300px;"></div>
+    <div style="display:flex;gap:0.5rem;margin-bottom:0.65rem;">
+      <button id="adminAiDraftReplyBtn" class="btn ghost sm" type="button">✦ Draft Reply with Grok AI</button>
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <input id="adminLockChatInput" placeholder="Reply to student...">
+      <button id="adminLockChatSendBtn" class="btn sm" type="button">Send</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

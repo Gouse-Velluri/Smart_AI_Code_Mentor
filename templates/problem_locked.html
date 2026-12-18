@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Problem Locked · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<div class="dash-grid" style="align-items:start;">
+  <section class="panel" style="text-align:center;">
+    <div id="lockedHeaderState">
+      <div class="eyebrow" style="color:var(--danger);">PROCTORING LOCKOUT</div>
+      <h1>Access Permanently Locked.</h1>
+      <p class="muted">
+        You reached <b>{{ violations }} / 5</b> proctoring violations on
+        <b>#{{ problem.id }} {{ problem.title }}</b>.
+      </p>
+      <p class="muted" style="font-size:0.88rem;">
+        You can message the Admin in the real-time Lock Support Chat on the right to request an unlock.
+      </p>
+    </div>
+
+    <!-- Happy Mode Celebration (Hidden until Admin unlocks in real time) -->
+    <div id="happyUnlockCard" class="happy-mode-banner" hidden>
+      <div class="eyebrow" style="color:#f2ea10;">UNLOCKED · HAPPY CODING</div>
+      <h2 style="margin:0.35rem 0;">Problem #{{ problem.id }} Unlocked!</h2>
+      <div class="mini-sandbox-anim">
+        <div class="mini-sandbox-bar">
+          <span>sandbox / problem_{{ problem.id }}.py</span>
+          <span style="color:#10b981;">STATUS: UNLOCKED</span>
+        </div>
+        <div class="mini-sandbox-code">
+          <span class="type-line">print("Problem #{{ problem.id }} Ready - Happy Coding!")</span>
+        </div>
+        <div class="mini-sandbox-result">
+          Result: Problem #{{ problem.id }} ({{ problem.title }}) Unlocked. Happy Coding!
+        </div>
+      </div>
+      <a class="btn" href="{{ url_for('problems.workspace', problem_id=problem.id) }}">Open Coding Sandbox Now ↗</a>
+    </div>
+
+    <a class="btn ghost" style="margin-top:1rem;" href="{{ url_for('problems.catalogue') }}">← Back to Problem Catalogue</a>
+  </section>
+
+  <!-- Real-Time Lock & Unlock Support Chat (Only for Locked/Unlocking) -->
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+      <div>
+        <div class="eyebrow" style="margin:0;">REAL-TIME LOCK APPEAL CHAT</div>
+        <h2 style="margin:0;">Message Admin</h2>
+      </div>
+      <span class="verdict pending" id="lockChatStatus">Locked</span>
+    </div>
+
+    <div id="lockChatBox" class="chat-box" style="min-height:240px;max-height:340px;">
+      <div class="chat-msg ai">Explain why the problem was locked to request an Admin unlock. Messages update automatically in real time.</div>
+    </div>
+
+    <div style="display:flex;gap:0.5rem;">
+      <input id="lockChatInput" placeholder="Write your unlock appeal message to Admin...">
+      <button id="lockChatSendBtn" class="btn sm" type="button">Send</button>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const progressId = {{ progress_id }};
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+  const chatBox = document.getElementById('lockChatBox');
+  const input = document.getElementById('lockChatInput');
+  const sendBtn = document.getElementById('lockChatSendBtn');
+  const statusEl = document.getElementById('lockChatStatus');
+  const lockedState = document.getElementById('lockedHeaderState');
+  const happyCard = document.getElementById('happyUnlockCard');
+  let renderedCount = 0;
+
+  async function pollLockChat() {
+    try {
+      const res = await fetch(`/api/lock-chat/${progressId}`);
+      if (!res.ok) return;
+      const d = await res.json();
+
+      if (d.messages.length !== renderedCount) {
+        renderedCount = d.messages.length;
+        chatBox.innerHTML = '';
+        if (!d.messages.length) {
+          chatBox.innerHTML = '<div class="chat-msg ai">Explain why the problem was locked to request an Admin unlock.</div>';
+        } else {
+          d.messages.forEach((m) => {
+            const div = document.createElement('div');
+            div.className = `chat-msg ${m.sender_role === 'student' ? 'user' : 'ai'}`;
+            div.textContent = `[${m.created_at}] ${m.sender_name}: ${m.message}`;
+            chatBox.appendChild(div);
+          });
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      }
+
+      if (!d.is_locked) {
+        statusEl.textContent = 'Unlocked';
+        statusEl.className = 'verdict accepted';
+        if (lockedState) lockedState.hidden = true;
+        if (happyCard) happyCard.hidden = false;
+        input.disabled = true;
+        sendBtn.disabled = true;
+      }
+    } catch (e) {}
+  }
+
+  sendBtn.addEventListener('click', async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    await fetch(`/api/lock-chat/${progressId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ message: text }),
+    });
+    pollLockChat();
+  });
+
+  pollLockChat();
+  setInterval(pollLockChat, 3000);
+})();
+</script>
+{% endblock %}

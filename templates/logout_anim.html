@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Logging Out · Smart AI Code Mentor{% endblock %}
+{% block head %}
+<meta http-equiv="refresh" content="3;url={{ url_for('auth.home') }}">
+{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="auth-card" style="max-width:520px;text-align:center;">
+    <div class="eyebrow" style="color:var(--accent-2);">SESSION CLOSED SAFELY</div>
+    <h1>Logging Out...</h1>
+    <p class="muted">All code drafts, submissions, and proctoring violation records have been saved.</p>
+
+    <div class="mini-sandbox-anim">
+      <div class="mini-sandbox-bar">
+        <span>sandbox / session_exit.py</span>
+        <span style="color:#10b981;">SAVED</span>
+      </div>
+      <div class="mini-sandbox-code">
+        <span class="type-line">print("Data Saved - Logout Successfully!")</span>
+      </div>
+      <div class="mini-sandbox-result">
+        Result: Violations, code &amp; progress saved. Logout Successfully!
+      </div>
+    </div>
+
+    <a class="btn" style="margin-top:0.75rem;" href="{{ url_for('auth.home') }}">Return to Home ↗</a>
+  </div>
+</section>
+<script>
+  setTimeout(() => { window.location.href = "{{ url_for('auth.home') }}"; }, 2800);
+</script>
+{% endblock %}

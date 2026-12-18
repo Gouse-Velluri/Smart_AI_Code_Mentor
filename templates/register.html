@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Create Account · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<section class="auth-split">
+  <!-- Left Coding Animation Panel -->
+  <div class="auth-anim-panel">
+    <div class="eyebrow">START YOUR JOURNEY</div>
+    <h2>Build Real Problem-Solving Skills.</h2>
+    <p class="muted">Create your student account to unlock the 10-language coding sandbox, contests, and analytics.</p>
+
+    <div class="mini-sandbox-anim" style="max-width:none;margin:1.25rem 0;">
+      <div class="mini-sandbox-bar">
+        <span>sandbox / new_learner.py</span>
+        <span style="color:#10b981;">WELCOME</span>
+      </div>
+      <div class="mini-sandbox-code">
+        <span class="type-line">print("Welcome to Smart AI Code Mentor!")</span>
+      </div>
+      <div class="mini-sandbox-result">
+        Output: Account Ready · 326+ Problems Unlocked
+      </div>
+    </div>
+
+    <div class="hero-trust" style="margin-top:1rem;">
+      <span>✓ Instant Sample Test Runner</span>
+      <span>✓ Progress &amp; Streak Tracking</span>
+      <span>✓ Contests &amp; Leaderboard</span>
+    </div>
+  </div>
+
+  <!-- Right Register Card -->
+  <div class="auth-card" style="margin:0 auto;">
+    <div class="eyebrow">JOIN SMART AI CODE MENTOR</div>
+    <h1>Create account.</h1>
+    <p class="muted">Start practicing Python with guided mentorship.</p>
+    <form method="post" id="registerForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="regName">Full name</label>
+      <input id="regName" name="name" required maxlength="100" placeholder="Aarav Sharma">
+
+      <label for="regEmail">Email address</label>
+      <input id="regEmail" name="email" type="email" required placeholder="you@example.com">
+
+      <label for="regPw">Password (min 8 characters)</label>
+      <div class="pw-wrap">
+        <input id="regPw" name="password" type="password" minlength="8" required placeholder="••••••••">
+        <button type="button" class="pw-toggle" data-target="regPw">Show</button>
+      </div>
+
+      <label for="regConfirm">Confirm password</label>
+      <div class="pw-wrap">
+        <input id="regConfirm" name="confirm_password" type="password" minlength="8" required placeholder="••••••••">
+        <button type="button" class="pw-toggle" data-target="regConfirm">Show</button>
+      </div>
+
+      <button class="btn full" style="margin-top:1.25rem;" type="submit">Create account</button>
+    </form>
+    <p class="auth-foot">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

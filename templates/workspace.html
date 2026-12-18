@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}{{ problem.title }} · Coding Sandbox{% endblock %}
+{% block container_class %}container-wide{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/dracula.css">
+{% endblock %}
+
+{% block content %}
+<div class="workspace-top">
+  <div class="workspace-meta">
+    <button id="toggleProblemSidebarBtn" class="btn ghost sm" type="button">Problem List</button>
+    <h2 style="margin:0;">{{ problem.id }}. {{ problem.title }}</h2>
+    <span class="difficulty {{ problem.difficulty|lower }}">{{ problem.difficulty }}</span>
+    <span class="badge-pill" style="background:var(--bg-soft);">{{ problem.topic }}</span>
+    <span id="sandboxClock" class="badge-pill" style="background:var(--bg-soft);font-family:var(--font-mono);font-size:0.78rem;">--:--:--</span>
+  </div>
+  <div class="proctor-meter-pill safe" id="proctorMeterPill">
+    <span class="meter-dot"></span>
+    <span id="proctorMeterText">Safe · 0/5 Violations</span>
+  </div>
+</div>
+
+<!-- Problem Selection Sidebar Drawer inside Sandbox -->
+<aside id="sandboxProblemSidebar" class="sandbox-sidebar panel" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+    <div>
+      <div class="eyebrow" style="margin:0;">PROBLEM SELECTION</div>
+      <h3 style="margin:0;">Select Problem ({{ all_problems|length }})</h3>
+    </div>
+    <button id="closeProblemSidebarBtn" class="link-btn" type="button">Close</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr auto;gap:0.5rem;margin-bottom:0.75rem;">
+    <input id="sidebarSearchInput" placeholder="Search problem..." style="padding:0.45rem 0.65rem;font-size:0.84rem;">
+    <select id="sidebarDiffFilter" style="width:auto;padding:0.45rem 0.6rem;font-size:0.84rem;">
+      <option value="">All</option>
+      <option value="Easy">Easy</option>
+      <option value="Medium">Medium</option>
+      <option value="Hard">Hard</option>
+    </select>
+  </div>
+  <div id="sidebarProblemList" class="sidebar-problem-list">
+    {% for pid, ptitle, pdiff, ptopic in all_problems %}
+      <a href="{{ url_for('problems.workspace', problem_id=pid) }}"
+         class="sidebar-problem-item {{ 'active' if pid == problem.id else '' }}"
+         data-title="{{ ptitle|lower }}"
+         data-diff="{{ pdiff }}">
+        <div>
+          <b>#{{ pid }} {{ ptitle }}</b>
+          <small class="muted" style="display:block;font-size:0.75rem;">{{ ptopic }}</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.35rem;flex-shrink:0;">
+          <span class="difficulty {{ pdiff|lower }}">{{ pdiff }}</span>
+          {% if pid in locked_ids %}
+            <span class="verdict wrong-answer">Locked</span>
+          {% elif progress_map.get(pid) == 'Solved' %}
+            <span class="verdict accepted">Solved</span>
+          {% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+</aside>
+
+<div id="proctorAlert" class="flash error" hidden style="margin-bottom:0.85rem;"></div>
+
+<!-- Centered Proctoring Warning Modal -->
+<div id="proctorModal" class="proctor-modal-backdrop" hidden>
+  <div class="proctor-modal" id="proctorModalCard">
+    <div class="proctor-modal-badge" id="proctorModalBadge">SAFE</div>
+    <h2 style="margin-bottom:0.4rem;">Tab Switching &amp; Copy/Paste Not Allowed</h2>
+    <p id="proctorModalMsg" class="muted" style="margin-bottom:1rem;">
+      Please stay inside the coding sandbox and type your own solution.
+    </p>
+    <div class="proctor-progress-wrap">
+      <div class="proctor-progress-head">
+        <span id="proctorReadingLabel">Violation Reading: 0 / 5</span>
+        <span id="proctorRemainingLabel">5 chances left</span>
+      </div>
+      <div class="proctor-progress-track">
+        <div id="proctorProgressFill" class="proctor-progress-fill" style="width:0%;"></div>
+      </div>
+    </div>
+    <button id="closeProctorModalBtn" class="btn full" style="margin-top:1.25rem;" type="button">I Understand — Return to Sandbox</button>
+  </div>
+</div>
+
+<div class="workspace-grid" id="workspaceGrid">
+  <!-- LEFT PANEL: Problem Statement, Constraints, Samples & Recent Submissions (No Tabs) -->
+  <section class="ws-pane ws-left" id="paneLeft">
+    <div class="editor-head">
+      <b>Problem Description</b>
+      <span class="muted" style="font-size:0.8rem;">#{{ problem.id }}</span>
+    </div>
+    <div class="tab-content">
+      <p>{{ problem.statement }}</p>
+
+      {% if problem.constraints %}
+        <h4>Constraints</h4>
+        <div class="sample-box"><pre>{{ problem.constraints }}</pre></div>
+      {% endif %}
+
+      <h4>Sample Test Cases</h4>
+      {% for t in tests %}
+        <div class="sample-box">
+          <div class="sample-label">Input</div>
+          <pre>{{ t.input_data }}</pre>
+          <div class="sample-label">Expected Output</div>
+          <pre>{{ t.expected_output }}</pre>
+        </div>
+      {% endfor %}
+
+      <h4 style="margin-top:1.25rem;">3 Progressive Hints (Theoretical &amp; Picture-Oriented)</h4>
+      {% for h in hints %}
+        <details class="sample-box" style="cursor:pointer;">
+          <summary style="font-weight:700;font-size:0.86rem;color:var(--accent);">{{ h.title }}</summary>
+          <div style="margin-top:0.55rem;font-size:0.84rem;">
+            <p style="margin:0 0 0.55rem;"><b>Theory:</b> {{ h.theory }}</p>
+            <div class="sample-label" style="margin-bottom:0.35rem;">Picture Diagram</div>
+            {% if h.level == 1 %}
+              <svg viewBox="0 0 420 90" width="100%" style="background:#081336;border:1px solid #274391;border-radius:8px;display:block;margin-bottom:0.5rem;">
+                <rect x="12" y="22" width="108" height="46" rx="8" fill="#12245a" stroke="#62a7ea" stroke-width="1.5"/>
+                <text x="66" y="49" fill="#f4f7ff" font-size="11" font-family="sans-serif" text-anchor="middle" font-weight="bold">1. Read Input</text>
+                <line x1="120" y1="45" x2="146" y2="45" stroke="#f2ea10" stroke-width="2"/>
+                <polygon points="146,40 156,45 146,50" fill="#f2ea10"/>
+                <rect x="156" y="22" width="116" height="46" rx="8" fill="#182e6e" stroke="#f2ea10" stroke-width="1.5"/>
+                <text x="214" y="49" fill="#f2ea10" font-size="11" font-family="sans-serif" text-anchor="middle" font-weight="bold">{{ problem.topic }}</text>
+                <line x1="272" y1="45" x2="298" y2="45" stroke="#f2ea10" stroke-width="2"/>
+                <polygon points="298,40 308,45 298,50" fill="#f2ea10"/>
+                <rect x="308" y="22" width="100" height="46" rx="8" fill="#12245a" stroke="#10b981" stroke-width="1.5"/>
+                <text x="358" y="49" fill="#10b981" font-size="11" font-family="sans-serif" text-anchor="middle" font-weight="bold">3. Output</text>
+              </svg>
+            {% elif h.level == 2 %}
+              <svg viewBox="0 0 420 140" width="100%" style="background:#081336;border:1px solid #274391;border-radius:8px;display:block;margin-bottom:0.5rem;">
+                <rect x="40" y="10" width="340" height="32" rx="7" fill="#12245a" stroke="#62a7ea" stroke-width="1.5"/>
+                <text x="210" y="30" fill="#f4f7ff" font-size="11" font-family="monospace" text-anchor="middle">Input: {{ h.sample_in_short }}</text>
+                <line x1="210" y1="42" x2="210" y2="56" stroke="#f2ea10" stroke-width="2"/>
+                <polygon points="205,54 210,62 215,54" fill="#f2ea10"/>
+                <rect x="65" y="62" width="290" height="28" rx="7" fill="#182e6e" stroke="#f2ea10" stroke-width="1.5"/>
+                <text x="210" y="80" fill="#f2ea10" font-size="11" font-family="sans-serif" text-anchor="middle" font-weight="bold">Apply {{ problem.topic }} &amp; Edge Checks</text>
+                <line x1="210" y1="90" x2="210" y2="100" stroke="#10b981" stroke-width="2"/>
+                <polygon points="205,98 210,106 215,98" fill="#10b981"/>
+                <rect x="40" y="106" width="340" height="28" rx="7" fill="#12245a" stroke="#10b981" stroke-width="1.5"/>
+                <text x="210" y="124" fill="#10b981" font-size="11" font-family="monospace" text-anchor="middle">Output: {{ h.sample_out_short }}</text>
+              </svg>
+            {% else %}
+              <svg viewBox="0 0 420 110" width="100%" style="background:#081336;border:1px solid #274391;border-radius:8px;display:block;margin-bottom:0.5rem;">
+                <rect x="10" y="20" width="88" height="44" rx="7" fill="#12245a" stroke="#62a7ea" stroke-width="1.4"/>
+                <text x="54" y="46" fill="#f4f7ff" font-size="10" font-family="sans-serif" text-anchor="middle">Parse Stdin</text>
+                <line x1="98" y1="42" x2="112" y2="42" stroke="#f2ea10" stroke-width="1.8"/>
+                <rect x="112" y="20" width="90" height="44" rx="7" fill="#12245a" stroke="#62a7ea" stroke-width="1.4"/>
+                <text x="157" y="46" fill="#f4f7ff" font-size="10" font-family="sans-serif" text-anchor="middle">Init State</text>
+                <line x1="202" y1="42" x2="216" y2="42" stroke="#f2ea10" stroke-width="1.8"/>
+                <rect x="216" y="20" width="94" height="44" rx="7" fill="#182e6e" stroke="#f2ea10" stroke-width="1.4"/>
+                <text x="263" y="46" fill="#f2ea10" font-size="10" font-family="sans-serif" text-anchor="middle" font-weight="bold">Core Loop/DP</text>
+                <line x1="310" y1="42" x2="324" y2="42" stroke="#10b981" stroke-width="1.8"/>
+                <rect x="324" y="20" width="86" height="44" rx="7" fill="#12245a" stroke="#10b981" stroke-width="1.4"/>
+                <text x="367" y="46" fill="#10b981" font-size="10" font-family="sans-serif" text-anchor="middle" font-weight="bold">Print Result</text>
+                <text x="210" y="92" fill="#b6c8ee" font-size="10" font-family="monospace" text-anchor="middle">{{ h.complexity }}</text>
+              </svg>
+            {% endif %}
+            <pre style="margin-top:0.25rem;color:var(--accent-2);">{{ h.visual }}</pre>
+          </div>
+        </details>
+      {% endfor %}
+
+      <h4 style="margin-top:1.25rem;">Recent Submissions ({{ recent_subs|length }})</h4>
+      {% for s in recent_subs %}
+        <div class="history-row">
+          <div>
+            <span class="verdict {{ s.verdict|lower|replace(' ','-') }}">{{ s.verdict }}</span>
+            <small>{{ s.language|upper }} · {{ s.submitted_at.strftime('%d %b %H:%M') }} · {{ s.tests_passed }}/{{ s.tests_total }} tests</small>
+          </div>
+          <a href="{{ url_for('submissions.submission_detail', submission_id=s.id) }}">Details →</a>
+        </div>
+      {% else %}
+        <p class="muted" style="font-size:0.86rem;">No submissions yet for this problem.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="resizer" data-resize="left"></div>
+
+  <!-- CENTER PANEL: CodeMirror Editor -->
+  <section class="ws-pane ws-center" id="paneCenter">
+    <div class="editor-head">
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <b id="editorFilename">main.py</b>
+        <select id="langSelect" style="width:auto;padding:0.25rem 0.5rem;font-size:0.8rem;">
+          {% for lang_id, lang_meta in languages.items() %}
+            <option value="{{ lang_id }}" {% if lang_id == 'python' %}selected{% endif %}>{{ lang_meta.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button id="resetCode" class="link-btn" type="button">Reset Code</button>
+    </div>
+    <textarea id="codeEditor">{{ problem.starter_code }}</textarea>
+    <div class="editor-actions">
+      <div style="display:flex;gap:0.5rem;">
+        <button id="runSamplesBtn" class="btn ghost" type="button">▶ Run Sample Tests</button>
+        <button id="submitCodeBtn" class="btn" type="button">Submit Solution</button>
+      </div>
+      <span id="judgeStatusBadge" class="muted" style="font-size:0.82rem;">Ready</span>
+    </div>
+  </section>
+
+  <div class="resizer" data-resize="right"></div>
+
+  <!-- RIGHT PANEL: Judge Results + AI Mentor Side-by-Side Vertically (No Tabs) -->
+  <section class="ws-pane ws-right" id="paneRight">
+    <div class="editor-head">
+      <b>Judge Output &amp; AI Mentor</b>
+      <span id="verdictBadge" class="verdict">Not run</span>
+    </div>
+    <div class="tab-content" style="display:flex;flex-direction:column;gap:1.15rem;">
+      <!-- Judge Results Section -->
+      <div>
+        <div id="runtimeInfo" class="muted" style="font-size:0.82rem;">Run sample tests or submit to evaluate.</div>
+        <pre id="judgeOutput" class="result-output">Output will appear here.</pre>
+        <div id="sampleCasesList" style="margin-top:0.65rem;"></div>
+        <div style="margin-top:0.65rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <a id="fullResultLink" class="btn ghost sm" hidden>Open Full Report →</a>
+        </div>
+      </div>
+
+      <!-- Small Sandbox Status & Admin Unlock Message (No Coding Doubt Chat) -->
+      <div style="border-top:1px solid var(--border);padding-top:1rem;">
+        <div class="eyebrow" style="margin-bottom:0.45rem;">ADMIN STATUS &amp; SANDBOX MESSAGE</div>
+        <div class="mini-sandbox-anim" style="margin:0;max-width:none;">
+          <div class="mini-sandbox-bar">
+            <span>sandbox / problem_{{ problem.id }}.py</span>
+            <span style="color:#10b981;">{{ 'UNLOCKED' if unlock_msg else 'ACTIVE' }}</span>
+          </div>
+          <div class="mini-sandbox-code" style="padding:0.65rem 0.85rem;font-size:0.8rem;">
+            <span class="type-line">{% if unlock_msg %}Admin: Unlocked Problem #{{ problem.id }} - Happy Coding!{% else %}print("Problem #{{ problem.id }} Ready - Happy Coding!"){% endif %}</span>
+          </div>
+          <div class="mini-sandbox-result">
+            {% if unlock_msg %}
+              Admin ({{ unlock_msg.created_at.strftime('%d %b %Y, %H:%M') }}): {{ unlock_msg.message }}
+            {% else %}
+              Message from Admin: Stay in sandbox. Happy Coding!
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/clike/clike.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/go/go.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/rust/rust.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/php/php.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/ruby/ruby.js"></script>
+<script>
+  window.PROBLEM_ID = {{ problem.id }};
+  window.PROBLEM_TITLE = {{ problem.title|tojson }};
+  window.PROBLEM_TEXT = {{ problem.statement|tojson }};
+  window.LANGUAGES_META = {{ languages|tojson }};
+  window.INITIAL_VIOLATIONS = {{ violations|default(0) }};
+</script>
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/mentor.js') }}"></script>
+{% endblock %}

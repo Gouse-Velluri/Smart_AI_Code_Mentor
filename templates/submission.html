@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Submission #{{ submission.id }} · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">SUBMISSION REPORT #{{ submission.id }}</div>
+    <h1>{{ submission.problem.title }}</h1>
+    <p class="muted">{{ submission.submitted_at.strftime('%d %b %Y, %H:%M UTC') }} · Language: {{ submission.language|title }}</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('problems.workspace', problem_id=submission.problem_id) }}">← Back to Workspace</a>
+</header>
+
+<section class="panel" style="margin-bottom:1.5rem;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+    <h2 class="verdict {{ submission.verdict|lower|replace(' ','-') }}" style="font-size:1.1rem;padding:0.45rem 1rem;">{{ submission.verdict }}</h2>
+    <div class="muted">
+      Tests Passed: <b>{{ submission.tests_passed }} / {{ submission.tests_total }}</b> ·
+      Runtime: <b>{{ submission.runtime_ms if submission.runtime_ms is not none else '—' }} ms</b>
+    </div>
+  </div>
+  <pre class="result-output">{{ submission.output_text or submission.diagnostic or 'Waiting for evaluation.' }}</pre>
+  <h3 style="margin-top:1.25rem;">Submitted Source Code</h3>
+  <pre class="result-output">{{ submission.source_code }}</pre>
+</section>
+
+<section class="panel">
+  <h2>Submission History for This Problem</h2>
+  {% for h in history %}
+    <div class="history-row">
+      <div>
+        <b>#{{ h.id }}</b>
+        <small>{{ h.submitted_at.strftime('%d %b %Y, %H:%M') }}</small>
+      </div>
+      <span class="verdict {{ h.verdict|lower|replace(' ','-') }}">{{ h.verdict }}</span>
+      <span>{{ h.tests_passed }}/{{ h.tests_total }} tests</span>
+      <a href="{{ url_for('submissions.submission_detail', submission_id=h.id) }}">View →</a>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

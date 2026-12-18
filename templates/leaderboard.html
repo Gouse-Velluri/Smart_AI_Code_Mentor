@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <div class="eyebrow">COMMUNITY RANKINGS</div>
+    <h1>Leaderboard.</h1>
+    <p class="muted">Rankings calculated from judge-confirmed solved problems and points.</p>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <a class="btn sm {{ '' if period == 'global' else 'ghost' }}" href="{{ url_for('dashboard.leaderboard', period='global') }}">Global</a>
+    <a class="btn sm {{ '' if period == 'weekly' else 'ghost' }}" href="{{ url_for('dashboard.leaderboard', period='weekly') }}">Weekly</a>
+    <a class="btn sm {{ '' if period == 'monthly' else 'ghost' }}" href="{{ url_for('dashboard.leaderboard', period='monthly') }}">Monthly</a>
+  </div>
+</header>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Rank</th>
+        <th>Student</th>
+        <th>Points</th>
+        <th>Problems Solved</th>
+        <th>Badges</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user, solved in rows %}
+        <tr>
+          <td><b>#{{ loop.index }}</b></td>
+          <td>
+            <b>{{ user.name }}</b>
+            {% if user.id == current_user.id %}<span class="badge-pill" style="background:var(--accent-glow);color:var(--accent-2);margin-left:0.4rem;">You</span>{% endif %}
+          </td>
+          <td><b>{{ user.points }}</b> pts</td>
+          <td>{{ solved }}</td>
+          <td>{{ user.achievements|length }} ★</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted" style="text-align:center;padding:2rem;">No rankings available yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

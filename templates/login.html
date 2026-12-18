@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Log In · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<section class="auth-split">
+  <!-- Left Coding Animation Panel -->
+  <div class="auth-anim-panel">
+    <div class="eyebrow">ENTERPRISE CODING PLATFORM</div>
+    <h2>Practice. Debug. Master.</h2>
+    <p class="muted">326+ Python challenges, 10 languages, isolated judge evaluation, and visual progressive hints.</p>
+
+    <div class="mini-sandbox-anim" style="max-width:none;margin:1.25rem 0;">
+      <div class="mini-sandbox-bar">
+        <span>sandbox / mentor_login.py</span>
+        <span style="color:#f2ea10;">READY</span>
+      </div>
+      <div class="mini-sandbox-code">
+        <span class="type-line">def solve(mentor): return "Happy Coding!"</span>
+      </div>
+      <div class="mini-sandbox-result">
+        Status: Isolated Judge &amp; Proctoring Active
+      </div>
+    </div>
+
+    <div class="hero-trust" style="margin-top:1rem;">
+      <span>✓ 100+ Easy / Medium / Hard</span>
+      <span>✓ 10 Coding Languages</span>
+      <span>✓ Picture-Oriented Hints</span>
+    </div>
+  </div>
+
+  <!-- Right Login Card -->
+  <div class="auth-card" style="margin:0 auto;">
+    <div class="eyebrow">WELCOME BACK</div>
+    <h1>Log in.</h1>
+    <p class="muted">Continue your coding streak and track progress.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="loginEmail">Email address</label>
+      <input id="loginEmail" name="email" type="email" required placeholder="you@example.com">
+
+      <label for="loginPw">Password</label>
+      <div class="pw-wrap">
+        <input id="loginPw" name="password" type="password" required placeholder="Your password">
+        <button type="button" class="pw-toggle" data-target="loginPw">Show</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0.85rem 0;">
+        <label class="check" style="margin:0;"><input type="checkbox" name="remember"> Remember me</label>
+        <a href="{{ url_for('auth.forgot_password') }}" style="font-size:0.85rem;">Forgot password?</a>
+      </div>
+
+      <button class="btn full" type="submit">Log in</button>
+    </form>
+
+    <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);">
+      <div class="eyebrow" style="margin-bottom:0.5rem;">QUICK DEMO ACCOUNTS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+        <button type="button" class="btn ghost sm demo-fill" data-email="student@smartmentor.local" data-pw="Student@12345">Demo Student</button>
+        <button type="button" class="btn ghost sm demo-fill" data-email="admin@smartmentor.local" data-pw="Admin@12345">Platform Admin</button>
+      </div>
+      <p class="muted" style="font-size:0.76rem;margin:0.45rem 0 0;">Click to auto-fill credentials, then press Log in.</p>
+    </div>
+
+    <p class="auth-foot">New to Smart AI Code Mentor? <a href="{{ url_for('auth.register') }}">Create account</a></p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

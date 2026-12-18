@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} · Smart AI Code Mentor{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="auth-card" style="text-align:center;">
+    <div class="eyebrow">ERROR {{ code }}</div>
+    <h1>Something went wrong.</h1>
+    <p class="muted">{{ message }}</p>
+    <a class="btn" style="margin-top:1rem;" href="{{ url_for('auth.home') }}">Return Home</a>
+  </div>
+</section>
+{% endblock %}
